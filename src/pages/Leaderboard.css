@@ -1,0 +1,313 @@
+﻿/* ===== Leaderboard Page (lb2) ===== */
+
+.lb2-page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+/* Header */
+.lb2-header {
+  text-align: center;
+}
+.lb2-title {
+  font-size: 1.7rem;
+  font-weight: 800;
+  color: #1a1a2e;
+  margin: 0 0 0.3rem;
+}
+.lb2-sub {
+  font-size: 0.95rem;
+  color: #7b82b0;
+  margin: 0;
+}
+
+/* Stats grid */
+.lb2-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+.lb2-stat-card {
+  background: #fff;
+  border: 1px solid #eaecf5;
+  border-radius: 16px;
+  padding: 1.2rem 1.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  box-shadow: 0 2px 10px rgba(79, 91, 213, 0.06);
+}
+.lb2-stat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.lb2-stat-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #7b82b0;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.lb2-stat-icon {
+  font-size: 0.95rem;
+  color: #4f5bd5;
+  font-weight: 700;
+}
+.lb2-icon-trophy {
+  font-size: 1.2rem;
+}
+.lb2-icon-medal {
+  font-size: 1.2rem;
+}
+.lb2-stat-val {
+  font-size: 2rem;
+  font-weight: 800;
+  color: #1a1a2e;
+  line-height: 1;
+}
+.lb2-stat-note {
+  font-size: 0.78rem;
+  color: #9ca3af;
+}
+
+/* Category tabs */
+.lb2-tabs {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.lb2-tab {
+  padding: 0.45rem 1.1rem;
+  border-radius: 50px;
+  border: 1.5px solid #e2e4f0;
+  background: #fff;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #5c6080;
+  cursor: pointer;
+  transition: all 0.18s;
+}
+.lb2-tab:hover {
+  border-color: #4f5bd5;
+  color: #4f5bd5;
+}
+.lb2-tab-active {
+  background: #4f5bd5;
+  color: #fff;
+  border-color: #4f5bd5;
+}
+
+/* Ranking section */
+.lb2-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+.lb2-section-title {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #1a1a2e;
+  margin: 0;
+}
+.lb2-section-sub {
+  font-size: 0.85rem;
+  color: #7b82b0;
+  margin: 0;
+}
+
+/* List */
+.lb2-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+/* Row */
+.lb2-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #fff;
+  border: 1.5px solid #eaecf5;
+  border-radius: 14px;
+  padding: 0.9rem 1.2rem;
+  gap: 1rem;
+  transition:
+    box-shadow 0.15s,
+    border-color 0.15s;
+}
+.lb2-row:hover {
+  box-shadow: 0 3px 14px rgba(79, 91, 213, 0.09);
+}
+.lb2-row-you {
+  border-color: #4f5bd5;
+  background: #f0f3ff;
+  box-shadow: 0 2px 12px rgba(79, 91, 213, 0.12);
+}
+
+.lb2-row-left {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-width: 0;
+  flex: 1;
+}
+.lb2-row-right {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  flex-shrink: 0;
+}
+
+/* Trophy icon */
+.lb2-trophy-icon {
+  font-size: 1.4rem;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.lb2-gold {
+  background: #fff9e0;
+  filter: drop-shadow(0 0 4px rgba(240, 192, 0, 0.45));
+}
+.lb2-silver {
+  background: #f0f2f8;
+  filter: grayscale(0.4);
+}
+.lb2-bronze {
+  background: #fff0e8;
+  filter: drop-shadow(0 0 3px rgba(192, 96, 0, 0.25));
+}
+.lb2-plain {
+  background: #f3f4f8;
+  filter: grayscale(1) opacity(0.5);
+}
+
+/* Row info */
+.lb2-row-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.lb2-row-name-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.lb2-row-name {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.lb2-you-tag {
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: #4f5bd5;
+  color: #fff;
+  padding: 0.1rem 0.55rem;
+  border-radius: 50px;
+  letter-spacing: 0.3px;
+}
+.lb2-quiz-tag {
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: #f0f2f8;
+  color: #5c6080;
+  padding: 0.1rem 0.55rem;
+  border-radius: 50px;
+}
+.lb2-row-kelas {
+  font-size: 0.8rem;
+  color: #9ca3af;
+}
+
+/* Rank badge */
+.lb2-rank-badge {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.22rem 0.7rem;
+  border-radius: 50px;
+  white-space: nowrap;
+}
+.rank-0 {
+  background: #fff3c0;
+  color: #a07000;
+}
+.rank-1 {
+  background: #e8ecf4;
+  color: #5a6478;
+}
+.rank-2 {
+  background: #fceae0;
+  color: #b05020;
+}
+
+/* Score & date */
+.lb2-row-score {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #4f5bd5;
+  min-width: 3.5rem;
+  text-align: right;
+}
+.lb2-row-date {
+  font-size: 0.78rem;
+  color: #b0b8cc;
+  min-width: 2.5rem;
+  text-align: right;
+}
+
+/* No score notice */
+.lb2-no-score {
+  background: #fff9e6;
+  border: 1.5px solid #ffe0a0;
+  border-radius: 12px;
+  padding: 1rem 1.4rem;
+  font-size: 0.9rem;
+  color: #b07500;
+  text-align: center;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .lb2-stats {
+    grid-template-columns: 1fr;
+  }
+  .lb2-row {
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+  .lb2-row-right {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .lb2-rank-badge {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .lb2-page {
+    padding: 1.2rem 1rem;
+  }
+  .lb2-stat-val {
+    font-size: 1.6rem;
+  }
+  .lb2-title {
+    font-size: 1.4rem;
+  }
+  .lb2-sub {
+    font-size: 0.85rem;
+  }
+}
