@@ -1,91 +1,102 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import "./Kuis.css";
 
-const QUIZZES = [
-  {
-    id: 1,
-    title: "Kuis Kosakata Dasar",
-    desc: "Uji pangaweruh kosakata basa Sunda anjeun",
-    icon: "📝",
-    color: "#eef2ff",
-    questions: [
-      { q: 'Naon hartina "Hatur nuhun"?', options: ["Selamat pagi", "Terima kasih", "Mohon maaf", "Permisi"], answer: 1 },
-      { q: 'Naon hartina "Mangga"?', options: ["Buah", "Silakan", "Baik", "Tidak"], answer: 1 },
-      { q: '"Hiji" hartina...', options: ["Dua", "Tiga", "Satu", "Empat"], answer: 2 },
-      { q: 'Kecap "Cai" hartina...', options: ["Api", "Tanah", "Angin", "Air"], answer: 3 },
-      { q: '"Ema" hartina...', options: ["Ayah", "Kakak", "Ibu", "Adik"], answer: 2 },
-    ],
-  },
-  {
-    id: 2,
-    title: "Kuis Angka sareng Warna",
-    desc: "Uji pangaweruh angka sareng warna basa Sunda",
-    icon: "🔢",
-    color: "#fff5e6",
-    questions: [
-      { q: '"Tilu" hartina...', options: ["Lima", "Dua", "Empat", "Tiga"], answer: 3 },
-      { q: '"Opat" hartina...', options: ["Tiga", "Empat", "Lima", "Enam"], answer: 1 },
-      { q: "Beureum hartina...", options: ["Biru", "Hijau", "Merah", "Kuning"], answer: 2 },
-      { q: "Héjo hartina...", options: ["Putih", "Hijau", "Hitam", "Ungu"], answer: 1 },
-      { q: '"Dalapan" hartina...', options: ["Tujuh", "Sembilan", "Delapan", "Enam"], answer: 2 },
-    ],
-  },
-  {
-    id: 3,
-    title: "Kuis Kakulawargaan",
-    desc: "Uji pangaweruh istilah kekeluargaan Sunda",
-    icon: "👨‍👩‍👧",
-    color: "#fce8f8",
-    questions: [
-      { q: '"Lanceuk" hartina...', options: ["Adik", "Kakak", "Paman", "Bibi"], answer: 1 },
-      { q: '"Adi" hartina...', options: ["Kakak", "Nenek", "Adik", "Kakek"], answer: 2 },
-      { q: '"Aki" hartina...', options: ["Nenek", "Kakek", "Ayah", "Paman"], answer: 1 },
-      { q: '"Nini" hartina...', options: ["Kakek", "Bibi", "Ibu", "Nenek"], answer: 3 },
-      { q: '"Paman" dina basa Sunda...', options: ["Ua / Uwa", "Adi", "Aki", "Nini"], answer: 0 },
-    ],
-  },
-];
+async function apiFetch(url) {
+  try {
+    const res = await fetch(url);
+    const text = await res.text();
+    if (!text) throw new Error("Empty response");
+    const json = JSON.parse(text);
+    if (!json.ok) throw new Error(json.error || "API error");
+    return json.data;
+  } catch (e) {
+    console.error("API Error:", e.message);
+    return [];
+  }
+}
 
 export default function Kuis({ onQuizComplete }) {
-  const [selectedKuis, setSelectedKuis] = useState(null);
+  const [kuiss, setKuiss] = useState([]);
+  const [selectedKuisId, setSelectedKuisId] = useState(null);
+  const [soals, setSoals] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [currentQ, setCurrentQ] = useState(0);
   const [selectedAns, setSelectedAns] = useState(null);
   const [score, setScore] = useState(0);
   const [finished, setFinished] = useState(false);
 
-  const startKuis = (id) => {
-    setSelectedKuis(id);
-    setCurrentQ(0);
-    setSelectedAns(null);
-    setScore(0);
-    setFinished(false);
+  // Load quizzes on mount
+  useEffect(() => {
+    const loadKuiss = async () => {
+      try {
+        setLoading(true);
+        const data = await apiFetch("/api/kuis");
+        if (data) {
+          setKuiss(data);
+        }
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadKuiss();
+  }, []);
+
+  const startKuis = async (kuisId) => {
+    try {
+      setLoading(true);
+      const data = await apiFetch(`/api/kuis/${kuisId}/soal`);
+      setSoals(data || []);
+      setSelectedKuisId(kuisId);
+      setCurrentQ(0);
+      setSelectedAns(null);
+      setScore(0);
+      setFinished(false);
+    } catch (e) {
+      alert("Error loading soal: " + e.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleAnswer = (idx) => {
-    if (selectedAns !== null) return;
+    if (selectedAns !== null || !soals[currentQ]) return;
+
     setSelectedAns(idx);
-    const quiz = QUIZZES.find((k) => k.id === selectedKuis);
-    const correct = quiz.questions[currentQ].answer === idx;
-    if (correct) setScore((s) => s + 1);
+    const soal = soals[currentQ];
+    const jawaban = soal.jawaban?.toUpperCase();
+    const selectedOption = String.fromCharCode(65 + idx);
+
+    if (selectedOption === jawaban) {
+      setScore((s) => s + 1);
+    }
   };
 
   const handleNext = () => {
-    const quiz = QUIZZES.find((k) => k.id === selectedKuis);
-    if (currentQ < quiz.questions.length - 1) {
+    if (currentQ < soals.length - 1) {
       setCurrentQ((q) => q + 1);
       setSelectedAns(null);
     } else {
       setFinished(true);
-      const pct = Math.round(((score + (selectedAns === quiz.questions[currentQ].answer ? 1 : 0)) / quiz.questions.length) * 100);
+      const pct = Math.round((score / soals.length) * 100);
       onQuizComplete(pct);
     }
   };
 
-  const quiz = QUIZZES.find((k) => k.id === selectedKuis);
+  const selectedKuis = kuiss.find((k) => k.id === selectedKuisId);
 
-  if (selectedKuis && quiz) {
+  if (loading && selectedKuisId) {
+    return (
+      <div className="kuis-page">
+        <div style={{ textAlign: "center", padding: "3rem", color: "#6b7280" }}>
+          <div style={{ fontSize: "2rem", marginBottom: "1rem" }}>📝 Memuat soal...</div>
+        </div>
+      </div>
+    );
+  }
+
+  if (selectedKuisId && selectedKuis && soals.length > 0) {
     if (finished) {
-      const pct = Math.round((score / quiz.questions.length) * 100);
+      const pct = Math.round((score / soals.length) * 100);
       return (
         <div className="kuis-page">
           <div className="kuis-result-card">
@@ -97,13 +108,13 @@ export default function Kuis({ onQuizComplete }) {
               <span className="result-score-label">Nilai</span>
             </div>
             <p className="result-detail">
-              {score} dina {quiz.questions.length} soal bener
+              {score} dina {soals.length} soal bener
             </p>
             <div className="result-actions">
-              <button className="result-btn-primary" onClick={() => startKuis(selectedKuis)}>
+              <button className="result-btn-primary" onClick={() => startKuis(selectedKuisId)}>
                 Ulang Deui
               </button>
-              <button className="result-btn-outline" onClick={() => setSelectedKuis(null)}>
+              <button className="result-btn-outline" onClick={() => setSelectedKuisId(null)}>
                 Pilih Kuis Séjén
               </button>
             </div>
@@ -112,20 +123,36 @@ export default function Kuis({ onQuizComplete }) {
       );
     }
 
-    const q = quiz.questions[currentQ];
-    const progress = (currentQ / quiz.questions.length) * 100;
+    const soal = soals[currentQ];
+    if (!soal) {
+      return (
+        <div className="kuis-page">
+          <div style={{ textAlign: "center", padding: "3rem" }}>
+            <p style={{ color: "#ef4444" }}>⚠️ Teu aya soal untuk kuis ieu</p>
+            <button className="result-btn-outline" onClick={() => setSelectedKuisId(null)} style={{ marginTop: "1rem" }}>
+              Balik
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    const progress = ((currentQ + 1) / soals.length) * 100;
+    const isAnswered = selectedAns !== null;
+    const isCorrect = isAnswered && String.fromCharCode(65 + selectedAns) === soal.jawaban?.toUpperCase();
+    const opsiArray = typeof soal.opsi === "string" ? JSON.parse(soal.opsi) : soal.opsi || [];
 
     return (
       <div className="kuis-page">
-        <button className="back-btn" onClick={() => setSelectedKuis(null)}>
+        <button className="back-btn" onClick={() => setSelectedKuisId(null)}>
           ← Balik
         </button>
         <div className="kuis-container">
           <div className="kuis-top">
             <div className="kuis-info">
-              <span className="kuis-name">{quiz.title}</span>
+              <span className="kuis-name">{selectedKuis.title}</span>
               <span className="kuis-counter">
-                {currentQ + 1} / {quiz.questions.length}
+                {currentQ + 1} / {soals.length}
               </span>
             </div>
             <div className="kuis-bar">
@@ -134,20 +161,21 @@ export default function Kuis({ onQuizComplete }) {
           </div>
 
           <div className="question-card">
-            <div className="question-num">Soal {currentQ + 1}</div>
-            <h3 className="question-text">{q.q}</h3>
+            <div className="question-num">Soal {soal.no || currentQ + 1}</div>
+            <h3 className="question-text">{soal.soal}</h3>
+            {soal.hints && <p className="question-hints">💡 Hint: {soal.hints}</p>}
           </div>
 
           <div className="options-grid">
-            {q.options.map((opt, i) => {
+            {opsiArray.map((opt, i) => {
               let cls = "option-btn";
-              if (selectedAns !== null) {
-                if (i === q.answer) cls += " option-correct";
+              if (isAnswered) {
+                if (String.fromCharCode(65 + i) === soal.jawaban?.toUpperCase()) cls += " option-correct";
                 else if (i === selectedAns) cls += " option-wrong";
                 else cls += " option-disabled";
               }
               return (
-                <button key={i} className={cls} onClick={() => handleAnswer(i)} disabled={selectedAns !== null}>
+                <button key={i} className={cls} onClick={() => handleAnswer(i)} disabled={isAnswered}>
                   <span className="option-letter">{String.fromCharCode(65 + i)}</span>
                   {opt}
                 </button>
@@ -155,11 +183,11 @@ export default function Kuis({ onQuizComplete }) {
             })}
           </div>
 
-          {selectedAns !== null && (
-            <div className={`answer-feedback ${selectedAns === q.answer ? "feedback-correct" : "feedback-wrong"}`}>
-              {selectedAns === q.answer ? "✅ Bener!" : `❌ Salah. Jawaban bener: ${q.options[q.answer]}`}
+          {isAnswered && (
+            <div className={`answer-feedback ${isCorrect ? "feedback-correct" : "feedback-wrong"}`}>
+              {isCorrect ? "✅ Bener!" : `❌ Salah. Jawaban bener: ${soal.jawaban?.toUpperCase()}`}
               <button className="next-btn" onClick={handleNext}>
-                {currentQ < quiz.questions.length - 1 ? "Soal Saterusna →" : "Tingali Hasil"}
+                {currentQ < soals.length - 1 ? "Soal Saterusna →" : "Tingali Hasil"}
               </button>
             </div>
           )}
@@ -174,21 +202,27 @@ export default function Kuis({ onQuizComplete }) {
         <h2 className="kuis-page-title">Ngerjakeun Kuis</h2>
         <p className="kuis-page-sub">Pilih kuis pikeun nguji pangaweruh anjeun ngeunaan basa Sunda</p>
       </div>
-      <div className="kuis-grid">
-        {QUIZZES.map((k) => (
-          <div key={k.id} className="kuis-card" onClick={() => startKuis(k.id)}>
-            <div className="kuis-card-icon" style={{ background: k.color }}>
-              {k.icon}
+      {kuiss.length === 0 ? (
+        <div style={{ textAlign: "center", padding: "3rem", color: "#9ca3af" }}>
+          <p>Teu aya kuis anu tersedia</p>
+        </div>
+      ) : (
+        <div className="kuis-grid">
+          {kuiss.map((k) => (
+            <div key={k.id} className="kuis-card" onClick={() => startKuis(k.id)}>
+              <div className="kuis-card-icon" style={{ background: "#e0f2fe" }}>
+                {k.icon || "📝"}
+              </div>
+              <div className="kuis-card-info">
+                <h3>{k.title}</h3>
+                <p>{k.desc}</p>
+                <span className="kuis-count">{k.totalSoal} soal</span>
+              </div>
+              <button className="kuis-start-btn">Mimitian →</button>
             </div>
-            <div className="kuis-card-info">
-              <h3>{k.title}</h3>
-              <p>{k.desc}</p>
-              <span className="kuis-count">{k.questions.length} soal</span>
-            </div>
-            <button className="kuis-start-btn">Mimitian →</button>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

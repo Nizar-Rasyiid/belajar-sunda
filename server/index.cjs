@@ -106,6 +106,112 @@ app.put("/api/students/:studentId/scores/:kuisId", (req, res) => {
 });
 
 /* ================================================================
+   MATERI CONTENT (Isi Materi dengan Language Insights)
+   ================================================================ */
+app.get("/api/materi/:id/content", (req, res) => {
+  const content = db.prepare("SELECT * FROM materi_content WHERE materi_id=?").get(req.params.id);
+  if (!content) {
+    return ok(res, { id: null, materi_id: Number(req.params.id), body: "", insights: [] });
+  }
+  const insights = db.prepare("SELECT * FROM language_insights WHERE content_id=?").all(content.id);
+  ok(res, { ...content, insights });
+});
+
+app.post("/api/materi/:id/content", (req, res) => {
+  const { body, videoUrl } = req.body;
+  const materi = db.prepare("SELECT id FROM materi WHERE id=?").get(req.params.id);
+  if (!materi) return err(res, "Materi tidak ditemukan", 404);
+
+  const existing = db.prepare("SELECT id FROM materi_content WHERE materi_id=?").get(req.params.id);
+  if (existing) {
+    db.prepare("UPDATE materi_content SET body=?, videoUrl=? WHERE materi_id=?").run(body || "", videoUrl || "", req.params.id);
+  } else {
+    db.prepare("INSERT INTO materi_content (materi_id,body,videoUrl) VALUES (?,?,?)").run(req.params.id, body || "", videoUrl || "");
+  }
+
+  ok(res, db.prepare("SELECT * FROM materi_content WHERE materi_id=?").get(req.params.id));
+});
+
+/* Language Insights */
+app.post("/api/materi/:id/insights", (req, res) => {
+  const { title, note, type } = req.body;
+  if (!title?.trim()) return err(res, "title wajib diisi");
+
+  const content = db.prepare("SELECT id FROM materi_content WHERE materi_id=?").get(req.params.id);
+  if (!content) return err(res, "Konten materi belum dibuat", 404);
+
+  const info = db.prepare("INSERT INTO language_insights (content_id,title,note,type) VALUES (?,?,?,?)").run(content.id, title.trim(), note || "", type || "grammar");
+  ok(res, db.prepare("SELECT * FROM language_insights WHERE id=?").get(info.lastInsertRowid));
+});
+
+app.put("/api/insights/:id", (req, res) => {
+  const { title, note, type } = req.body;
+  if (!title?.trim()) return err(res, "title wajib diisi");
+
+  const info = db.prepare("UPDATE language_insights SET title=?,note=?,type=? WHERE id=?").run(title.trim(), note || "", type || "grammar", req.params.id);
+  if (!info.changes) return err(res, "Insights tidak ditemukan", 404);
+  ok(res, db.prepare("SELECT * FROM language_insights WHERE id=?").get(req.params.id));
+});
+
+app.delete("/api/insights/:id", (req, res) => {
+  const info = db.prepare("DELETE FROM language_insights WHERE id=?").run(req.params.id);
+  if (!info.changes) return err(res, "Insights tidak ditemukan", 404);
+  ok(res, { id: Number(req.params.id) });
+});
+
+/* ================================================================
+   KUIS SOAL (Pertanyaan Kuis)
+   ================================================================ */
+app.get("/api/kuis/:id/soal", (req, res) => {
+  ok(res, db.prepare("SELECT * FROM soal WHERE kuis_id=? ORDER BY no").all(req.params.id));
+});
+
+app.post("/api/kuis/:id/soal", (req, res) => {
+  const { no, soal, opsi, jawaban, hints } = req.body;
+  if (!soal?.trim() || opsi === undefined) return err(res, "soal dan opsi wajib diisi");
+
+  const kuis = db.prepare("SELECT id FROM kuis WHERE id=?").get(req.params.id);
+  if (!kuis) return err(res, "Kuis tidak ditemukan", 404);
+
+  const opsiStr = Array.isArray(opsi) ? JSON.stringify(opsi) : opsi;
+  const info = db.prepare("INSERT INTO soal (kuis_id,no,soal,opsi,jawaban,hints) VALUES (?,?,?,?,?,?)").run(req.params.id, no || 1, soal.trim(), opsiStr, jawaban || "", hints || "");
+  const created = db.prepare("SELECT * FROM soal WHERE id=?").get(info.lastInsertRowid);
+  created.opsi = JSON.parse(created.opsi);
+  ok(res, created);
+});
+
+app.put("/api/soal/:id", (req, res) => {
+  const { no, soal, opsi, jawaban, hints } = req.body;
+  if (!soal?.trim() || opsi === undefined) return err(res, "soal dan opsi wajib diisi");
+
+  const opsiStr = Array.isArray(opsi) ? JSON.stringify(opsi) : opsi;
+  const info = db.prepare("UPDATE soal SET no=?,soal=?,opsi=?,jawaban=?,hints=? WHERE id=?").run(no || 1, soal.trim(), opsiStr, jawaban || "", hints || "", req.params.id);
+  if (!info.changes) return err(res, "Soal tidak ditemukan", 404);
+
+  const updated = db.prepare("SELECT * FROM soal WHERE id=?").get(req.params.id);
+  updated.opsi = JSON.parse(updated.opsi);
+  ok(res, updated);
+});
+
+app.delete("/api/soal/:id", (req, res) => {
+  const info = db.prepare("DELETE FROM soal WHERE id=?").run(req.params.id);
+  if (!info.changes) return err(res, "Soal tidak ditemukan", 404);
+  ok(res, { id: Number(req.params.id) });
+});
+
+/* ================================================================
+   ERROR HANDLERS
+   ================================================================ */
+app.use((req, res) => {
+  err(res, "Endpoint tidak ditemukan", 404);
+});
+
+app.use((error, req, res, next) => {
+  console.error("❌ Error:", error);
+  err(res, error.message || "Internal server error", 500);
+});
+
+/* ================================================================
    START
    ================================================================ */
 app.listen(PORT, () => {

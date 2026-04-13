@@ -22,6 +22,22 @@ db.exec(`
     duration INTEGER NOT NULL DEFAULT 10
   );
 
+  CREATE TABLE IF NOT EXISTS materi_content (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    materi_id  INTEGER NOT NULL UNIQUE REFERENCES materi(id) ON DELETE CASCADE,
+    body       TEXT    NOT NULL DEFAULT '',
+    videoUrl   TEXT    NOT NULL DEFAULT '',
+    insights   TEXT    NOT NULL DEFAULT '[]'
+  );
+
+  CREATE TABLE IF NOT EXISTS language_insights (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    content_id INTEGER NOT NULL REFERENCES materi_content(id) ON DELETE CASCADE,
+    title      TEXT    NOT NULL,
+    note       TEXT    NOT NULL,
+    type       TEXT    NOT NULL DEFAULT 'grammar'
+  );
+
   CREATE TABLE IF NOT EXISTS kuis (
     id        INTEGER PRIMARY KEY AUTOINCREMENT,
     icon      TEXT    NOT NULL DEFAULT '📝',
@@ -29,6 +45,16 @@ db.exec(`
     desc      TEXT    NOT NULL DEFAULT '',
     level     TEXT    NOT NULL DEFAULT 'Dasar',
     totalSoal INTEGER NOT NULL DEFAULT 5
+  );
+
+  CREATE TABLE IF NOT EXISTS soal (
+    id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    kuis_id INTEGER NOT NULL REFERENCES kuis(id) ON DELETE CASCADE,
+    no      INTEGER NOT NULL,
+    soal    TEXT    NOT NULL,
+    opsi    TEXT    NOT NULL DEFAULT '[]',
+    jawaban TEXT    NOT NULL,
+    hints   TEXT    NOT NULL DEFAULT ''
   );
 
   CREATE TABLE IF NOT EXISTS students (

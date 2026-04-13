@@ -1,388 +1,495 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import "./Materi.css";
-
-const THUMB = (seed) => `https://picsum.photos/seed/sunda${seed}/480/260`;
 
 const CATEGORIES = ["Sadaya", "Kosakata", "Cerita Rakyat", "Lagu", "Permainan", "Aksara", "Budaya"];
 
-const MATERI_LIST = [
-  {
-    id: 1,
-    category: "Kosakata",
-    title: "Unggal-unggalan Awak (Bagian Tubuh)",
-    desc: "Diajar ngaran-ngaran bagian awak dina basa Sunda",
-    icon: "🫁",
-    level: "Dasar",
-    duration: 15,
-    content: [
-      { term: "Sirah", meaning: "Kepala" },
-      { term: "Panon", meaning: "Mata" },
-      { term: "Ceuli", meaning: "Telinga" },
-      { term: "Irung", meaning: "Hidung" },
-      { term: "Baham", meaning: "Mulut" },
-      { term: "Leungeun", meaning: "Tangan" },
-      { term: "Suku", meaning: "Kaki" },
-    ],
-  },
-  {
-    id: 2,
-    category: "Kosakata",
-    title: "Kulawarga (Keluarga)",
-    desc: "Diajar sebutan anggota kulawarga dina basa Sunda",
-    icon: "👨‍👩‍👧‍👦",
-    level: "Dasar",
-    duration: 20,
-    content: [
-      { term: "Ema / Ibu", meaning: "Ibu" },
-      { term: "Bapa / Abah", meaning: "Ayah" },
-      { term: "Adi", meaning: "Adik" },
-      { term: "Lanceuk", meaning: "Kakak" },
-      { term: "Nini", meaning: "Nenek" },
-      { term: "Aki", meaning: "Kakek" },
-      { term: "Ua", meaning: "Paman / Bibi" },
-    ],
-  },
-  {
-    id: 3,
-    category: "Kosakata",
-    title: "Sasatoan (Hewan)",
-    desc: "Diajar ngaran-ngaran sasatoan dina basa Sunda",
-    icon: "🐾",
-    level: "Dasar",
-    duration: 15,
-    content: [
-      { term: "Maung", meaning: "Harimau" },
-      { term: "Munding", meaning: "Kerbau" },
-      { term: "Hayam", meaning: "Ayam" },
-      { term: "Lauk", meaning: "Ikan" },
-      { term: "Manuk", meaning: "Burung" },
-    ],
-  },
-  {
-    id: 4,
-    category: "Kosakata",
-    title: "Kecap Pagawean (Kata Kerja)",
-    desc: "Diajar kecap-kecap pagawean bahasa Sunda",
-    icon: "🏃",
-    level: "Menengah",
-    duration: 20,
-    content: [
-      { term: "Dahar / Neda", meaning: "Makan" },
-      { term: "Nginum", meaning: "Minum" },
-      { term: "Leumpang", meaning: "Berjalan" },
-      { term: "Lumpat", meaning: "Berlari" },
-      { term: "Bobo / Sare", meaning: "Tidur" },
-    ],
-  },
-  {
-    id: 5,
-    category: "Kosakata",
-    title: "Angka sareng Warna",
-    desc: "Wilangan sareng warna dina basa Sunda",
-    icon: "🔢",
-    level: "Dasar",
-    duration: 10,
-    content: [
-      { term: "Hiji", meaning: "Satu" },
-      { term: "Dua", meaning: "Dua" },
-      { term: "Tilu", meaning: "Tiga" },
-      { term: "Beureum", meaning: "Merah" },
-      { term: "Héjo", meaning: "Hijau" },
-    ],
-  },
-  {
-    id: 6,
-    category: "Kosakata",
-    title: "Pakéan sareng Barang",
-    desc: "Ngaran pakéan sareng barang sapopoe",
-    icon: "👕",
-    level: "Dasar",
-    duration: 15,
-    content: [
-      { term: "Samping / Jarik", meaning: "Kain batik" },
-      { term: "Iket", meaning: "Ikat kepala" },
-      { term: "Baju", meaning: "Baju" },
-      { term: "Sapatu", meaning: "Sepatu" },
-      { term: "Tas", meaning: "Tas" },
-    ],
-  },
-  {
-    id: 7,
-    category: "Cerita Rakyat",
-    title: "Sangkuriang",
-    desc: "Legenda gunung Tangkuban Perahu ti tanah Sunda",
-    icon: "🏔️",
-    level: "Dasar",
-    duration: 25,
-    content: [
-      { term: "Sangkuriang", meaning: "Nama tokoh utama cerita rakyat Sunda" },
-      { term: "Dayang Sumbi", meaning: "Ibu Sangkuriang, simbol kecantikan abadi" },
-      { term: "Tumang", meaning: "Anjing, jelmaan ayah Sangkuriang" },
-      { term: "Tangkuban Perahu", meaning: "Gunung perahu terbalik, hasil kutukan" },
-    ],
-  },
-  {
-    id: 8,
-    category: "Cerita Rakyat",
-    title: "Lutung Kasarung",
-    desc: "Carita ngeunaan lutung ajaib ti kahiyangan",
-    icon: "🐒",
-    level: "Menengah",
-    duration: 30,
-    content: [
-      { term: "Lutung Kasarung", meaning: "Lutung yang tersesat, pangeran dari kayangan" },
-      { term: "Purbasari", meaning: "Putri bungsu yang baik hati" },
-      { term: "Purbararang", meaning: "Kakak yang dengki" },
-      { term: "Kahiyangan", meaning: "Kayangan / surga" },
-    ],
-  },
-  {
-    id: 9,
-    category: "Lagu",
-    title: "Manuk Dadali",
-    desc: "Lagu nasional Sunda ngeunaan manuk garuda",
-    icon: "🦅",
-    level: "Dasar",
-    duration: 15,
-    content: [
-      { term: "Manuk dadali", meaning: "Burung garuda (elang)" },
-      { term: "Ngapak-ngapak", meaning: "Mengepakkan sayap" },
-      { term: "Ngabeungkeut", meaning: "Mengikat / menyatukan" },
-      { term: "Tatar Sunda", meaning: "Tanah Sunda / Jawa Barat" },
-    ],
-  },
-  {
-    id: 10,
-    category: "Lagu",
-    title: "Es Lilin",
-    desc: "Lagu tradisional Sunda nu geus kawentar",
-    icon: "🎵",
-    level: "Dasar",
-    duration: 10,
-    content: [
-      { term: "Es lilin", meaning: "Es lilin (jajanan)" },
-      { term: "Nyanghareup", meaning: "Menghadap" },
-      { term: "Kalangkang", meaning: "Bayangan" },
-      { term: "Ngalangkang", meaning: "Membayangi" },
-    ],
-  },
-  {
-    id: 11,
-    category: "Permainan",
-    title: "Congklak",
-    desc: "Kaulinan tradisional make lubang sareng biji",
-    icon: "🎮",
-    level: "Dasar",
-    duration: 20,
-    content: [
-      { term: "Congklak", meaning: "Permainan tradisional dengan lubang dan biji" },
-      { term: "Siki", meaning: "Biji / butir congklak" },
-      { term: "Liang", meaning: "Lubang congklak" },
-      { term: "Indung", meaning: "Lubang utama / rumah" },
-    ],
-  },
-  {
-    id: 12,
-    category: "Aksara",
-    title: "Aksara Sunda Kuno",
-    desc: "Diajar aksara tradisional masarakat Sunda",
-    icon: "✍️",
-    level: "Menengah",
-    duration: 35,
-    content: [
-      { term: "Aksara Sunda", meaning: "Huruf/tulisan tradisional Sunda" },
-      { term: "Ka-Na-Ca-Ra-Ka", meaning: "Deretan aksara Sunda dasar" },
-      { term: "Rarangkén", meaning: "Tanda baca / diakritik aksara Sunda" },
-      { term: "Ngalagena", meaning: "Konsonan dalam aksara Sunda" },
-    ],
-  },
-  {
-    id: 13,
-    category: "Budaya",
-    title: "Wayang Golek",
-    desc: "Kesenian wayang golek khas tanah Sunda",
-    icon: "🎭",
-    level: "Menengah",
-    duration: 30,
-    content: [
-      { term: "Wayang golek", meaning: "Boneka kayu tiga dimensi khas Sunda" },
-      { term: "Dalang", meaning: "Pemain / pengendali wayang" },
-      { term: "Gamelan", meaning: "Alat musik pengiring wayang" },
-      { term: "Lakon", meaning: "Cerita / alur wayang" },
-    ],
-  },
-  {
-    id: 14,
-    category: "Budaya",
-    title: "Angklung",
-    desc: "Alat musik bambu asli tatar Sunda",
-    icon: "🎼",
-    level: "Dasar",
-    duration: 20,
-    content: [
-      { term: "Angklung", meaning: "Alat musik bamboo khas Sunda" },
-      { term: "Bambu", meaning: "Bambu, bahan utama angklung" },
-      { term: "Tabuh", meaning: "Memainkan alat musik" },
-      { term: "Gending", meaning: "Lagu / melodi gamelan / angklung" },
-    ],
-  },
-];
+// Extract YouTube video ID from various URL formats
+function getYouTubeId(url) {
+  if (!url) return null;
 
-const LEVEL_COLOR = { Dasar: "#4f5bd5", Menengah: "#e67e22", Lanjutan: "#e74c3c" };
+  // If it's just an ID
+  if (url.length === 11 && !url.includes("/")) return url;
+
+  // Extract from full URL
+  const patterns = [/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/, /youtube\.com\/embed\/([a-zA-Z0-9_-]{11})/];
+
+  for (const pattern of patterns) {
+    const match = url.match(pattern);
+    if (match) return match[1];
+  }
+
+  return null;
+}
+
+async function apiFetch(url) {
+  try {
+    const res = await fetch(url);
+    const text = await res.text();
+    if (!text) throw new Error("Empty response");
+    const json = JSON.parse(text);
+    if (!json.ok) throw new Error(json.error || "API error");
+    return json.data;
+  } catch (e) {
+    console.error("API Error:", e.message);
+    return null;
+  }
+}
 
 export default function Materi({ progress, onCompleteMateri }) {
-  const [activeTab, setActiveTab] = useState("Sadaya");
+  const [materis, setMateris] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [selectedMateri, setSelectedMateri] = useState(null);
-  const completedIds = progress.completedMateri || [];
+  const [selectedCategory, setSelectedCategory] = useState("Sadaya");
+  const [selectedContent, setSelectedContent] = useState(null);
+  const [selectedInsights, setSelectedInsights] = useState([]);
 
-  /* ── Detail view ── */
-  if (selectedMateri) {
-    const materi = MATERI_LIST.find((m) => m.id === selectedMateri);
-    const isCompleted = completedIds.includes(selectedMateri);
+  useEffect(() => {
+    loadMateris();
+  }, []);
+
+  const loadMateris = async () => {
+    try {
+      setLoading(true);
+      const data = await apiFetch("/api/materi");
+      if (data) {
+        setMateris(data);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSelectMateri = async (materi) => {
+    setSelectedMateri(materi);
+    try {
+      const content = await apiFetch(`/api/materi/${materi.id}/content`);
+      setSelectedContent(content);
+      if (content?.insights) {
+        setSelectedInsights(content.insights);
+      }
+    } catch (e) {
+      console.error("Error loading content:", e);
+    }
+  };
+
+  const filtered = materis.filter((m) => selectedCategory === "Sadaya" || m.category === selectedCategory);
+
+  if (loading) {
     return (
-      <div className="materi-page">
-        <button className="back-btn" onClick={() => setSelectedMateri(null)}>
-          ← Balik
-        </button>
-        <div className="materi-detail">
-          <div className="materi-detail-header">
-            <div className="detail-thumb" style={{ backgroundImage: `url(${THUMB(selectedMateri)})` }} />
-            <div className="detail-header-info">
-              <span className="detail-category-tag">{materi.category}</span>
-              <h2 className="materi-detail-title">
-                {materi.icon} {materi.title}
-              </h2>
-              <p className="materi-detail-desc">{materi.desc}</p>
-              <div className="detail-meta">
-                <span className="meta-time">⏱ {materi.duration} menit</span>
-                <span className="meta-level" style={{ background: LEVEL_COLOR[materi.level] + "22", color: LEVEL_COLOR[materi.level] }}>
-                  {materi.level}
-                </span>
-              </div>
-            </div>
-          </div>
-          <div className="vocab-cards">
-            {materi.content.map((item, i) => (
-              <div className="vocab-card" key={item.term + i}>
-                <div className="vocab-num">{i + 1}</div>
-                <div className="vocab-sunda">{item.term}</div>
-                <div className="vocab-arrow">→</div>
-                <div className="vocab-indo">{item.meaning}</div>
-              </div>
-            ))}
-          </div>
-          {!isCompleted ? (
-            <button
-              className="complete-btn"
-              onClick={() => {
-                onCompleteMateri(selectedMateri);
-                setSelectedMateri(null);
-              }}
-            >
-              ✓ Tandaan Réngsé
-            </button>
-          ) : (
-            <div className="completed-badge">✅ Materi ieu geus réngsé</div>
-          )}
-        </div>
+      <div style={{ textAlign: "center", padding: "2rem", color: "#6b7280" }}>
+        <div style={{ fontSize: "2rem", marginBottom: "1rem" }}>📚 Memuat materi...</div>
       </div>
     );
   }
 
-  /* ── Filter ── */
-  const filtered = activeTab === "Sadaya" ? MATERI_LIST : MATERI_LIST.filter((m) => m.category === activeTab);
-
-  /* Group by category for "Sadaya" view */
-  const grouped = CATEGORIES.filter((c) => c !== "Sadaya").reduce((acc, cat) => {
-    const items = filtered.filter((m) => m.category === cat);
-    if (items.length) acc.push({ cat, items });
-    return acc;
-  }, []);
-
-  const totalCompleted = completedIds.length;
-  const total = MATERI_LIST.length;
-
   return (
     <div className="materi-page">
-      {/* Header */}
-      <div className="materi-header">
-        <h2 className="materi-page-title">Materi Palajaran</h2>
-        <p className="materi-page-sub">Pilih materi pikeun ngamimitian diajar basa Sunda</p>
-      </div>
-
-      {/* Progress bar */}
-      <div className="mp-progress-row">
-        <div className="mp-progress-bar">
-          <div className="mp-progress-fill" style={{ width: `${(totalCompleted / total) * 100}%` }} />
-        </div>
-        <span className="mp-progress-label">
-          {totalCompleted}/{total} réngsé
-        </span>
-      </div>
-
-      {/* Category tabs */}
-      <div className="cat-tabs">
-        {CATEGORIES.map((c) => (
-          <button key={c} className={`cat-tab ${activeTab === c ? "cat-tab-active" : ""}`} onClick={() => setActiveTab(c)}>
-            {c}
-          </button>
-        ))}
-      </div>
-
-      {/* Content */}
-      {activeTab === "Sadaya" ? (
-        grouped.map(({ cat, items }) => (
-          <div key={cat} className="materi-section">
-            <div className="section-header">
-              <h3 className="section-title">{cat}</h3>
-              <span className="section-count">{items.length} materi</span>
+      <div className="materi-container">
+        {!selectedMateri ? (
+          <>
+            {/* Category Filter */}
+            <div className="materi-filter">
+              <h2>📚 Pilih Kategori</h2>
+              <div className="category-chips">
+                {CATEGORIES.map((cat) => (
+                  <button key={cat} className={`chip ${selectedCategory === cat ? "active" : ""}`} onClick={() => setSelectedCategory(cat)}>
+                    {cat}
+                  </button>
+                ))}
+              </div>
             </div>
+
+            {/* Materi Grid */}
             <div className="materi-grid">
-              {items.map((m) => (
-                <MateriCard key={m.id} m={m} done={completedIds.includes(m.id)} onOpen={setSelectedMateri} />
-              ))}
+              {filtered.map((m) => {
+                const isCompleted = progress.completedMateri.includes(m.id);
+                return (
+                  <div key={m.id} className={`materi-card ${isCompleted ? "completed" : ""}`} onClick={() => handleSelectMateri(m)}>
+                    <div className="card-header">
+                      <span className="card-icon">{m.icon}</span>
+                      <span className="card-level">{m.level}</span>
+                      {isCompleted && <span className="card-badge">✓</span>}
+                    </div>
+                    <h3 className="card-title">{m.title}</h3>
+                    <p className="card-desc">{m.desc}</p>
+                    <div className="card-footer">
+                      <span className="card-cat">{m.category}</span>
+                      <span className="card-duration">⏱️ {m.duration} mnt</span>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-          </div>
-        ))
-      ) : (
-        <div className="materi-section">
-          <div className="section-header">
-            <h3 className="section-title">{activeTab}</h3>
-            <span className="section-count">{filtered.length} materi</span>
-          </div>
-          <div className="materi-grid">
-            {filtered.map((m) => (
-              <MateriCard key={m.id} m={m} done={completedIds.includes(m.id)} onOpen={setSelectedMateri} />
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
 
-function MateriCard({ m, done, onOpen }) {
-  return (
-    <div className="mc-wrap" onClick={() => onOpen(m.id)}>
-      {/* Thumbnail */}
-      <div className="mc-thumb">
-        <img src={THUMB(m.id)} alt={m.title} loading="lazy" />
-        {done && <span className="mc-done-badge">✔ Réngsé</span>}
+            {filtered.length === 0 && <div style={{ textAlign: "center", padding: "3rem", color: "#9ca3af" }}>Teu aya materi pikeun kategori ieu</div>}
+          </>
+        ) : (
+          <>
+            {/* Content View */}
+            <div className="materi-content-view">
+              <button className="btn-back" onClick={() => setSelectedMateri(null)}>
+                ← Balik
+              </button>
+
+              <div className="content-header">
+                <h2>
+                  {selectedMateri.icon} {selectedMateri.title}
+                </h2>
+                <p>{selectedMateri.desc}</p>
+                <div className="content-meta">
+                  <span>{selectedMateri.level}</span>
+                  <span>⏱️ {selectedMateri.duration} menit</span>
+                </div>
+              </div>
+
+              {/* YouTube Video Player - only for Lagu */}
+              {selectedMateri.category === "Lagu" && selectedContent?.videoUrl && (
+                <div className="video-player-section">
+                  {(() => {
+                    const videoId = getYouTubeId(selectedContent.videoUrl);
+                    if (videoId) {
+                      return (
+                        <div className="video-player-wrapper">
+                          <iframe
+                            className="video-player"
+                            src={`https://www.youtube.com/embed/${videoId}`}
+                            title={selectedMateri.title}
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                            allowFullScreen
+                          />
+                        </div>
+                      );
+                    }
+                    return <div className="content-empty">Link YouTube tidak valid</div>;
+                  })()}
+                </div>
+              )}
+
+              {/* Main Content */}
+              {selectedContent?.body ? (
+                <div className="content-body">
+                  <div className="rich-text">
+                    {selectedContent.body.split("\n").map((line, i) => (
+                      <p key={i}>{line || "\u00A0"}</p>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="content-empty">Belum ada konten untuk materi ini</div>
+              )}
+
+              {/* Language Insights */}
+              {selectedInsights.length > 0 && (
+                <div className="insights-section">
+                  <h3>💡 Language Insights</h3>
+                  <div className="insights">
+                    {selectedInsights.map((insight) => (
+                      <div key={insight.id} className="insight-box">
+                        <h4>{insight.title}</h4>
+                        <p>{insight.note}</p>
+                        <span className="insight-type">{insight.type}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Complete Button */}
+              {!progress.completedMateri.includes(selectedMateri.id) && (
+                <button className="btn-complete" onClick={() => onCompleteMateri(selectedMateri.id)}>
+                  ✓ Tandai Selesai
+                </button>
+              )}
+              {progress.completedMateri.includes(selectedMateri.id) && <div className="btn-completed">✓ Sudah Selesai</div>}
+            </div>
+          </>
+        )}
       </div>
-      {/* Body */}
-      <div className="mc-body">
-        <div className="mc-title-row">
-          <span className="mc-icon">{m.icon}</span>
-          <span className="mc-title">{m.title}</span>
-        </div>
-        <p className="mc-desc">{m.desc}</p>
-        <div className="mc-meta">
-          <span className="mc-time">⏱ {m.duration} menit</span>
-          <span className="mc-tag mc-tag-level">{m.level}</span>
-          <span className="mc-tag mc-tag-cat">{m.category}</span>
-        </div>
-        <button className={`mc-btn ${done ? "mc-btn-outline" : "mc-btn-primary"}`}>📖 {done ? "Baca Deui" : "Mimitian Diajar"}</button>
-      </div>
+
+      <style>{`
+        .materi-page {
+          padding: 2rem 1rem;
+          max-width: 1000px;
+          margin: 0 auto;
+        }
+        .materi-container {
+          background: white;
+          border-radius: 12px;
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+          padding: 2rem;
+        }
+        .materi-filter {
+          margin-bottom: 2rem;
+        }
+        .materi-filter h2 {
+          margin: 0 0 1rem;
+          color: #1f2937;
+          font-size: 1.5rem;
+        }
+        .category-chips {
+          display: flex;
+          gap: 0.5rem;
+          flex-wrap: wrap;
+        }
+        .chip {
+          padding: 0.5rem 1rem;
+          border: 2px solid #e5e7eb;
+          background: white;
+          border-radius: 20px;
+          cursor: pointer;
+          font-weight: 500;
+          transition: all 0.2s;
+        }
+        .chip:hover {
+          border-color: #3b82f6;
+          color: #3b82f6;
+        }
+        .chip.active {
+          background: #3b82f6;
+          color: white;
+          border-color: #3b82f6;
+        }
+        .materi-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+          gap: 1.5rem;
+        }
+        .materi-card {
+          background: linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%);
+          border: 1px solid #e5e7eb;
+          border-radius: 12px;
+          padding: 1.5rem;
+          cursor: pointer;
+          transition: all 0.3s;
+          position: relative;
+        }
+        .materi-card:hover {
+          transform: translateY(-4px);
+          box-shadow: 0 12px 24px rgba(0, 0, 0, 0.1);
+          border-color: #3b82f6;
+        }
+        .materi-card.completed {
+          opacity: 0.7;
+          background: rgba(34, 197, 94, 0.05);
+        }
+        .card-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+          margin-bottom: 1rem;
+        }
+        .card-icon {
+          font-size: 2rem;
+        }
+        .card-level {
+          background: #3b82f6;
+          color: white;
+          padding: 0.25rem 0.75rem;
+          border-radius: 4px;
+          font-size: 0.75rem;
+          font-weight: 600;
+        }
+        .card-badge {
+          position: absolute;
+          top: 1rem;
+          right: 1rem;
+          background: #22c55e;
+          color: white;
+          width: 32px;
+          height: 32px;
+          border-radius: 50%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-weight: bold;
+        }
+        .card-title {
+          margin: 0.5rem 0;
+          color: #1f2937;
+          font-size: 1.1rem;
+          font-weight: 600;
+        }
+        .card-desc {
+          margin: 0.5rem 0 1rem;
+          color: #6b7280;
+          font-size: 0.9rem;
+          line-height: 1.4;
+        }
+        .card-footer {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          font-size: 0.85rem;
+          color: #9ca3af;
+        }
+        .card-cat {
+          background: #dbeafe;
+          color: #1e40af;
+          padding: 0.25rem 0.5rem;
+          border-radius: 4px;
+          font-size: 0.8rem;
+          font-weight: 500;
+        }
+
+        .materi-content-view {
+          animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn {
+          from { opacity: 0; transform: translateY(20px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .btn-back {
+          background: none;
+          border: none;
+          color: #3b82f6;
+          cursor: pointer;
+          font-weight: 600;
+          margin-bottom: 1rem;
+          font-size: 1rem;
+          transition: color 0.2s;
+        }
+        .btn-back:hover {
+          color: #2563eb;
+        }
+        .content-header {
+          margin-bottom: 2rem;
+          padding-bottom: 1rem;
+          border-bottom: 2px solid #e5e7eb;
+        }
+        .content-header h2 {
+          margin: 0 0 0.5rem;
+          color: #1f2937;
+          font-size: 1.8rem;
+        }
+        .content-header p {
+          margin: 0 0 1rem;
+          color: #6b7280;
+          font-size: 1rem;
+        }
+        .content-meta {
+          display: flex;
+          gap: 1rem;
+          font-size: 0.9rem;
+          color: #9ca3af;
+        }
+        .content-meta span {
+          background: #f3f4f6;
+          padding: 0.5rem 1rem;
+          border-radius: 6px;
+        }
+        .video-player-section {
+          margin-bottom: 2rem;
+        }
+        .video-player-wrapper {
+          position: relative;
+          width: 100%;
+          padding-bottom: 56.25%;
+          height: 0;
+          overflow: hidden;
+          background: #000;
+          border-radius: 8px;
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        .video-player {
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          border: none;
+        }
+        .content-body {
+          background: #f9fafb;
+          border: 1px solid #e5e7eb;
+          border-radius: 8px;
+          padding: 2rem;
+          margin-bottom: 2rem;
+        }
+        .rich-text {
+          color: #374151;
+          line-height: 1.8;
+          font-size: 1rem;
+        }
+        .rich-text p {
+          margin: 0.5rem 0;
+        }
+        .content-empty {
+          background: #fef3c7;
+          border: 1px solid #fcd34d;
+          color: #92400e;
+          padding: 1.5rem;
+          border-radius: 8px;
+          margin-bottom: 2rem;
+          text-align: center;
+        }
+        .insights-section {
+          margin-bottom: 2rem;
+        }
+        .insights-section h3 {
+          margin: 0 0 1rem;
+          color: #1f2937;
+          font-size: 1.25rem;
+        }
+        .insights {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+          gap: 1rem;
+        }
+        .insight-box {
+          background: linear-gradient(135deg, #fef3c7 0%, #fce8f8 100%);
+          border-left: 4px solid #f59e0b;
+          padding: 1rem;
+          border-radius: 8px;
+        }
+        .insight-box h4 {
+          margin: 0 0 0.5rem;
+          color: #1f2937;
+          font-size: 0.95rem;
+        }
+        .insight-box p {
+          margin: 0 0 0.75rem;
+          color: #6b7280;
+          font-size: 0.9rem;
+          line-height: 1.5;
+        }
+        .insight-type {
+          display: inline-block;
+          background: #f59e0b;
+          color: white;
+          padding: 0.25rem 0.6rem;
+          border-radius: 4px;
+          font-size: 0.75rem;
+          font-weight: 600;
+          text-transform: capitalize;
+        }
+        .btn-complete {
+          width: 100%;
+          padding: 1rem;
+          background: #22c55e;
+          color: white;
+          border: none;
+          border-radius: 8px;
+          font-size: 1rem;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.2s;
+        }
+        .btn-complete:hover {
+          background: #16a34a;
+          transform: translateY(-2px);
+          box-shadow: 0 4px 12px rgba(34, 197, 94, 0.3);
+        }
+        .btn-completed {
+          width: 100%;
+          padding: 1rem;
+          background: #dbeafe;
+          color: #0284c7;
+          border: 2px solid #0284c7;
+          border-radius: 8px;
+          font-weight: 600;
+          text-align: center;
+        }
+      `}</style>
     </div>
   );
 }
