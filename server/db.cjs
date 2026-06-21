@@ -12,14 +12,30 @@ db.pragma("journal_mode = WAL");
 
 // ── Schema ───────────────────────────────────────────────────
 db.exec(`
-  CREATE TABLE IF NOT EXISTS materi (
+  CREATE TABLE IF NOT EXISTS chapters (
     id       INTEGER PRIMARY KEY AUTOINCREMENT,
-    icon     TEXT    NOT NULL DEFAULT '📄',
     title    TEXT    NOT NULL,
     desc     TEXT    NOT NULL DEFAULT '',
-    category TEXT    NOT NULL DEFAULT 'Kosakata',
-    level    TEXT    NOT NULL DEFAULT 'Dasar',
-    duration INTEGER NOT NULL DEFAULT 10
+    ordering INTEGER NOT NULL DEFAULT 0
+  );
+
+  CREATE TABLE IF NOT EXISTS categories (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    chapter_id INTEGER NOT NULL REFERENCES chapters(id) ON DELETE CASCADE,
+    name       TEXT    NOT NULL,
+    icon       TEXT    NOT NULL DEFAULT '📚',
+    ordering   INTEGER NOT NULL DEFAULT 0
+  );
+
+  CREATE TABLE IF NOT EXISTS materi (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    category_id   INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+    icon          TEXT    NOT NULL DEFAULT '📄',
+    title         TEXT    NOT NULL,
+    desc          TEXT    NOT NULL DEFAULT '',
+    level         TEXT    NOT NULL DEFAULT 'Dasar',
+    duration       INTEGER NOT NULL DEFAULT 10,
+    ordering       INTEGER NOT NULL DEFAULT 0
   );
 
   CREATE TABLE IF NOT EXISTS materi_content (
@@ -39,22 +55,24 @@ db.exec(`
   );
 
   CREATE TABLE IF NOT EXISTS kuis (
-    id        INTEGER PRIMARY KEY AUTOINCREMENT,
-    icon      TEXT    NOT NULL DEFAULT '📝',
-    title     TEXT    NOT NULL,
-    desc      TEXT    NOT NULL DEFAULT '',
-    level     TEXT    NOT NULL DEFAULT 'Dasar',
-    totalSoal INTEGER NOT NULL DEFAULT 5
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    icon       TEXT    NOT NULL DEFAULT '📝',
+    title      TEXT    NOT NULL,
+    desc       TEXT    NOT NULL DEFAULT '',
+    level      TEXT    NOT NULL DEFAULT 'Dasar',
+    totalSoal  INTEGER NOT NULL DEFAULT 5,
+    coverImage TEXT    NOT NULL DEFAULT ''
   );
 
   CREATE TABLE IF NOT EXISTS soal (
-    id      INTEGER PRIMARY KEY AUTOINCREMENT,
-    kuis_id INTEGER NOT NULL REFERENCES kuis(id) ON DELETE CASCADE,
-    no      INTEGER NOT NULL,
-    soal    TEXT    NOT NULL,
-    opsi    TEXT    NOT NULL DEFAULT '[]',
-    jawaban TEXT    NOT NULL,
-    hints   TEXT    NOT NULL DEFAULT ''
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    kuis_id  INTEGER NOT NULL REFERENCES kuis(id) ON DELETE CASCADE,
+    no       INTEGER NOT NULL,
+    soal     TEXT    NOT NULL,
+    opsi     TEXT    NOT NULL DEFAULT '[]',
+    jawaban  TEXT    NOT NULL,
+    hints    TEXT    NOT NULL DEFAULT '',
+    imageUrl TEXT    NOT NULL DEFAULT ''
   );
 
   CREATE TABLE IF NOT EXISTS students (
@@ -73,21 +91,36 @@ db.exec(`
 `);
 
 // ── Seed only if tables are empty ────────────────────────────
-const seedMateri = db.prepare("INSERT INTO materi (icon,title,desc,category,level,duration) VALUES (?,?,?,?,?,?)");
+const seedChapter = db.prepare("INSERT INTO chapters (title,desc,ordering) VALUES (?,?,?)");
+const seedCategory = db.prepare("INSERT INTO categories (chapter_id,name,icon,ordering) VALUES (?,?,?,?)");
+const seedMateri = db.prepare("INSERT INTO materi (category_id,icon,title,desc,level,duration,ordering) VALUES (?,?,?,?,?,?,?)");
 const seedKuis = db.prepare("INSERT INTO kuis (icon,title,desc,level,totalSoal) VALUES (?,?,?,?,?)");
 const seedStudent = db.prepare("INSERT INTO students (name,kelas,materiSelesai) VALUES (?,?,?)");
 const seedScore = db.prepare("INSERT INTO quiz_scores (student_id,kuis_id,score) VALUES (?,?,?)");
 
 const runSeed = db.transaction(() => {
-  if (db.prepare("SELECT COUNT(*) AS c FROM materi").get().c === 0) {
+  if (db.prepare("SELECT COUNT(*) AS c FROM chapters").get().c === 0) {
+    // Create chapter
+    const chapter1 = seedChapter.run("Bab 1: Pengenalan Dasar Sunda", "Pelajari dasar-dasar bahasa Sunda", 1);
+
+    // Create categories in chapter
+    const catKosakata = seedCategory.run(chapter1.lastInsertRowid, "Kosakata", "📚", 1);
+    const catAksara = seedCategory.run(chapter1.lastInsertRowid, "Aksara", "✍️", 2);
+    const catBudaya = seedCategory.run(chapter1.lastInsertRowid, "Budaya", "🎵", 3);
+
+    // Add materials to Kosakata
     [
-      ["🫁", "Unggal-unggalan Awak", "Bagian tubuh dalam bahasa Sunda", "Kosakata", "Dasar", 15],
-      ["👨‍👩‍👧‍👦", "Kulawarga (Keluarga)", "Sebutan anggota keluarga", "Kosakata", "Dasar", 20],
-      ["🐾", "Sasatoan (Hewan)", "Nama-nama hewan dalam bahasa Sunda", "Kosakata", "Dasar", 15],
-      ["🏃", "Kecap Pagawean", "Kata kerja bahasa Sunda", "Kosakata", "Menengah", 20],
-      ["✍️", "Aksara Sunda", "Pengenalan aksara Sunda", "Aksara", "Menengah", 30],
-      ["🎵", "Tembang Sunda", "Lagu tradisional Sunda", "Budaya", "Lanjutan", 25],
-    ].forEach((r) => seedMateri.run(...r));
+      ["🫁", "Unggal-unggalan Awak", "Bagian tubuh dalam bahasa Sunda", "Dasar", 15, 1],
+      ["👨‍👩‍👧‍👦", "Kulawarga (Keluarga)", "Sebutan anggota keluarga", "Dasar", 20, 2],
+      ["🐾", "Sasatoan (Hewan)", "Nama-nama hewan dalam bahasa Sunda", "Dasar", 15, 3],
+      ["🏃", "Kecap Pagawean", "Kata kerja bahasa Sunda", "Menengah", 20, 4],
+    ].forEach((r) => seedMateri.run(catKosakata.lastInsertRowid, ...r));
+
+    // Add materials to Aksara
+    seedMateri.run(catAksara.lastInsertRowid, "✍️", "Aksara Sunda", "Pengenalan aksara Sunda", "Menengah", 30, 1);
+
+    // Add materials to Budaya
+    seedMateri.run(catBudaya.lastInsertRowid, "🎵", "Tembang Sunda", "Lagu tradisional Sunda", "Lanjutan", 25, 1);
   }
 
   if (db.prepare("SELECT COUNT(*) AS c FROM kuis").get().c === 0) {

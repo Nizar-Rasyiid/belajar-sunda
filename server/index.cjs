@@ -16,23 +16,97 @@ const ok = (res, data) => res.json({ ok: true, data });
 const err = (res, msg, s = 400) => res.status(s).json({ ok: false, error: msg });
 
 /* ================================================================
+   CHAPTERS
+   ================================================================ */
+app.get("/api/chapters", (_req, res) => {
+  ok(res, db.prepare("SELECT * FROM chapters ORDER BY ordering").all());
+});
+
+app.post("/api/chapters", (req, res) => {
+  const { title, desc } = req.body;
+  if (!title?.trim()) return err(res, "title wajib diisi");
+  const ordering = db.prepare("SELECT MAX(ordering) as max FROM chapters").get().max || 0;
+  const info = db.prepare("INSERT INTO chapters (title,desc,ordering) VALUES (?,?,?)").run(title.trim(), desc || "", ordering + 1);
+  ok(res, db.prepare("SELECT * FROM chapters WHERE id=?").get(info.lastInsertRowid));
+});
+
+app.put("/api/chapters/:id", (req, res) => {
+  const { title, desc, ordering } = req.body;
+  if (!title?.trim()) return err(res, "title wajib diisi");
+  const info = db.prepare("UPDATE chapters SET title=?,desc=?,ordering=? WHERE id=?").run(title.trim(), desc || "", ordering || 0, req.params.id);
+  if (!info.changes) return err(res, "Chapter tidak ditemukan", 404);
+  ok(res, db.prepare("SELECT * FROM chapters WHERE id=?").get(req.params.id));
+});
+
+app.delete("/api/chapters/:id", (req, res) => {
+  const info = db.prepare("DELETE FROM chapters WHERE id=?").run(req.params.id);
+  if (!info.changes) return err(res, "Chapter tidak ditemukan", 404);
+  ok(res, { id: Number(req.params.id) });
+});
+
+/* ================================================================
+   CATEGORIES
+   ================================================================ */
+app.get("/api/chapters/:chapterId/categories", (req, res) => {
+  ok(res, db.prepare("SELECT * FROM categories WHERE chapter_id=? ORDER BY ordering").all(req.params.chapterId));
+});
+
+app.post("/api/chapters/:chapterId/categories", (req, res) => {
+  const { name, icon } = req.body;
+  if (!name?.trim()) return err(res, "name wajib diisi");
+  const ordering = db.prepare("SELECT MAX(ordering) as max FROM categories WHERE chapter_id=?").get(req.params.chapterId).max || 0;
+  const info = db.prepare("INSERT INTO categories (chapter_id,name,icon,ordering) VALUES (?,?,?,?)").run(req.params.chapterId, name.trim(), icon || "📚", ordering + 1);
+  ok(res, db.prepare("SELECT * FROM categories WHERE id=?").get(info.lastInsertRowid));
+});
+
+app.put("/api/categories/:id", (req, res) => {
+  const { name, icon, ordering } = req.body;
+  if (!name?.trim()) return err(res, "name wajib diisi");
+  const info = db.prepare("UPDATE categories SET name=?,icon=?,ordering=? WHERE id=?").run(name.trim(), icon || "📚", ordering || 0, req.params.id);
+  if (!info.changes) return err(res, "Category tidak ditemukan", 404);
+  ok(res, db.prepare("SELECT * FROM categories WHERE id=?").get(req.params.id));
+});
+
+app.delete("/api/categories/:id", (req, res) => {
+  const info = db.prepare("DELETE FROM categories WHERE id=?").run(req.params.id);
+  if (!info.changes) return err(res, "Category tidak ditemukan", 404);
+  ok(res, { id: Number(req.params.id) });
+});
+
+/* ================================================================
    MATERI
    ================================================================ */
 app.get("/api/materi", (_req, res) => {
-  ok(res, db.prepare("SELECT * FROM materi ORDER BY id").all());
+  const chapters = db.prepare("SELECT * FROM chapters ORDER BY ordering").all();
+  const result = chapters.map((ch) => {
+    const categories = db.prepare("SELECT * FROM categories WHERE chapter_id=? ORDER BY ordering").all(ch.id);
+    return {
+      ...ch,
+      categories: categories.map((cat) => {
+        const materials = db.prepare("SELECT * FROM materi WHERE category_id=? ORDER BY ordering").all(cat.id);
+        return { ...cat, materials };
+      }),
+    };
+  });
+  ok(res, result);
 });
 
-app.post("/api/materi", (req, res) => {
-  const { icon, title, desc, category, level, duration } = req.body;
+app.get("/api/categories/:categoryId/materi", (req, res) => {
+  ok(res, db.prepare("SELECT * FROM materi WHERE category_id=? ORDER BY ordering").all(req.params.categoryId));
+});
+
+app.post("/api/categories/:categoryId/materi", (req, res) => {
+  const { icon, title, desc, level, duration } = req.body;
   if (!title?.trim()) return err(res, "title wajib diisi");
-  const info = db.prepare("INSERT INTO materi (icon,title,desc,category,level,duration) VALUES (?,?,?,?,?,?)").run(icon || "📄", title.trim(), desc || "", category || "Kosakata", level || "Dasar", duration || 10);
+  const ordering = db.prepare("SELECT MAX(ordering) as max FROM materi WHERE category_id=?").get(req.params.categoryId).max || 0;
+  const info = db.prepare("INSERT INTO materi (category_id,icon,title,desc,level,duration,ordering) VALUES (?,?,?,?,?,?,?)").run(req.params.categoryId, icon || "📄", title.trim(), desc || "", level || "Dasar", duration || 10, ordering + 1);
   ok(res, db.prepare("SELECT * FROM materi WHERE id=?").get(info.lastInsertRowid));
 });
 
 app.put("/api/materi/:id", (req, res) => {
-  const { icon, title, desc, category, level, duration } = req.body;
+  const { icon, title, desc, level, duration, ordering } = req.body;
   if (!title?.trim()) return err(res, "title wajib diisi");
-  const info = db.prepare("UPDATE materi SET icon=?,title=?,desc=?,category=?,level=?,duration=? WHERE id=?").run(icon || "📄", title.trim(), desc || "", category || "Kosakata", level || "Dasar", duration || 10, req.params.id);
+  const info = db.prepare("UPDATE materi SET icon=?,title=?,desc=?,level=?,duration=?,ordering=? WHERE id=?").run(icon || "📄", title.trim(), desc || "", level || "Dasar", duration || 10, ordering || 0, req.params.id);
   if (!info.changes) return err(res, "Materi tidak ditemukan", 404);
   ok(res, db.prepare("SELECT * FROM materi WHERE id=?").get(req.params.id));
 });
@@ -51,16 +125,16 @@ app.get("/api/kuis", (_req, res) => {
 });
 
 app.post("/api/kuis", (req, res) => {
-  const { icon, title, desc, level, totalSoal } = req.body;
+  const { icon, title, desc, level, totalSoal, coverImage } = req.body;
   if (!title?.trim()) return err(res, "title wajib diisi");
-  const info = db.prepare("INSERT INTO kuis (icon,title,desc,level,totalSoal) VALUES (?,?,?,?,?)").run(icon || "📝", title.trim(), desc || "", level || "Dasar", totalSoal || 5);
+  const info = db.prepare("INSERT INTO kuis (icon,title,desc,level,totalSoal,coverImage) VALUES (?,?,?,?,?,?)").run(icon || "📝", title.trim(), desc || "", level || "Dasar", totalSoal || 5, coverImage || "");
   ok(res, db.prepare("SELECT * FROM kuis WHERE id=?").get(info.lastInsertRowid));
 });
 
 app.put("/api/kuis/:id", (req, res) => {
-  const { icon, title, desc, level, totalSoal } = req.body;
+  const { icon, title, desc, level, totalSoal, coverImage } = req.body;
   if (!title?.trim()) return err(res, "title wajib diisi");
-  const info = db.prepare("UPDATE kuis SET icon=?,title=?,desc=?,level=?,totalSoal=? WHERE id=?").run(icon || "📝", title.trim(), desc || "", level || "Dasar", totalSoal || 5, req.params.id);
+  const info = db.prepare("UPDATE kuis SET icon=?,title=?,desc=?,level=?,totalSoal=?,coverImage=? WHERE id=?").run(icon || "📝", title.trim(), desc || "", level || "Dasar", totalSoal || 5, coverImage || "", req.params.id);
   if (!info.changes) return err(res, "Kuis tidak ditemukan", 404);
   ok(res, db.prepare("SELECT * FROM kuis WHERE id=?").get(req.params.id));
 });
@@ -103,6 +177,34 @@ app.put("/api/students/:studentId/scores/:kuisId", (req, res) => {
     db.prepare("INSERT INTO quiz_scores (student_id,kuis_id,score) VALUES (?,?,?)").run(req.params.studentId, req.params.kuisId, score);
   }
   ok(res, { student_id: Number(req.params.studentId), kuis_id: Number(req.params.kuisId), score });
+});
+
+// Add new student
+app.post("/api/students", (req, res) => {
+  const { name, kelas } = req.body;
+  if (!name?.trim()) return err(res, "Nama siswa wajib diisi");
+  if (!kelas?.trim()) return err(res, "Kelas wajib diisi");
+
+  const info = db.prepare("INSERT INTO students (name,kelas,materiSelesai) VALUES (?,?,?)").run(name.trim(), kelas.trim(), 0);
+  ok(res, db.prepare("SELECT * FROM students WHERE id=?").get(info.lastInsertRowid));
+});
+
+// Update student
+app.put("/api/students/:id", (req, res) => {
+  const { name, kelas, materiSelesai } = req.body;
+  if (!name?.trim()) return err(res, "Nama siswa wajib diisi");
+  if (!kelas?.trim()) return err(res, "Kelas wajib diisi");
+
+  const info = db.prepare("UPDATE students SET name=?,kelas=?,materiSelesai=? WHERE id=?").run(name.trim(), kelas.trim(), materiSelesai || 0, req.params.id);
+  if (!info.changes) return err(res, "Siswa tidak ditemukan", 404);
+  ok(res, db.prepare("SELECT * FROM students WHERE id=?").get(req.params.id));
+});
+
+// Delete student
+app.delete("/api/students/:id", (req, res) => {
+  const info = db.prepare("DELETE FROM students WHERE id=?").run(req.params.id);
+  if (!info.changes) return err(res, "Siswa tidak ditemukan", 404);
+  ok(res, { id: Number(req.params.id) });
 });
 
 /* ================================================================
@@ -167,25 +269,25 @@ app.get("/api/kuis/:id/soal", (req, res) => {
 });
 
 app.post("/api/kuis/:id/soal", (req, res) => {
-  const { no, soal, opsi, jawaban, hints } = req.body;
+  const { no, soal, opsi, jawaban, hints, imageUrl } = req.body;
   if (!soal?.trim() || opsi === undefined) return err(res, "soal dan opsi wajib diisi");
 
   const kuis = db.prepare("SELECT id FROM kuis WHERE id=?").get(req.params.id);
   if (!kuis) return err(res, "Kuis tidak ditemukan", 404);
 
   const opsiStr = Array.isArray(opsi) ? JSON.stringify(opsi) : opsi;
-  const info = db.prepare("INSERT INTO soal (kuis_id,no,soal,opsi,jawaban,hints) VALUES (?,?,?,?,?,?)").run(req.params.id, no || 1, soal.trim(), opsiStr, jawaban || "", hints || "");
+  const info = db.prepare("INSERT INTO soal (kuis_id,no,soal,opsi,jawaban,hints,imageUrl) VALUES (?,?,?,?,?,?,?)").run(req.params.id, no || 1, soal.trim(), opsiStr, jawaban || "", hints || "", imageUrl || "");
   const created = db.prepare("SELECT * FROM soal WHERE id=?").get(info.lastInsertRowid);
   created.opsi = JSON.parse(created.opsi);
   ok(res, created);
 });
 
 app.put("/api/soal/:id", (req, res) => {
-  const { no, soal, opsi, jawaban, hints } = req.body;
+  const { no, soal, opsi, jawaban, hints, imageUrl } = req.body;
   if (!soal?.trim() || opsi === undefined) return err(res, "soal dan opsi wajib diisi");
 
   const opsiStr = Array.isArray(opsi) ? JSON.stringify(opsi) : opsi;
-  const info = db.prepare("UPDATE soal SET no=?,soal=?,opsi=?,jawaban=?,hints=? WHERE id=?").run(no || 1, soal.trim(), opsiStr, jawaban || "", hints || "", req.params.id);
+  const info = db.prepare("UPDATE soal SET no=?,soal=?,opsi=?,jawaban=?,hints=?,imageUrl=? WHERE id=?").run(no || 1, soal.trim(), opsiStr, jawaban || "", hints || "", imageUrl || "", req.params.id);
   if (!info.changes) return err(res, "Soal tidak ditemukan", 404);
 
   const updated = db.prepare("SELECT * FROM soal WHERE id=?").get(req.params.id);

@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
 import "./Materi.css";
 
-const CATEGORIES = ["Sadaya", "Kosakata", "Cerita Rakyat", "Lagu", "Permainan", "Aksara", "Budaya"];
+// ═══════════════════════════════════════════════════════════════════════════════
+// MATERI COMPONENT - Display hierarchical chapters, categories, and materials
+// ═══════════════════════════════════════════════════════════════════════════════
 
 // Extract YouTube video ID from various URL formats
 function getYouTubeId(url) {
@@ -36,23 +38,31 @@ async function apiFetch(url) {
 }
 
 export default function Materi({ progress, onCompleteMateri }) {
-  const [materis, setMateris] = useState([]);
+  const [chapters, setChapters] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedMateri, setSelectedMateri] = useState(null);
-  const [selectedCategory, setSelectedCategory] = useState("Sadaya");
   const [selectedContent, setSelectedContent] = useState(null);
   const [selectedInsights, setSelectedInsights] = useState([]);
+  const [expandedChapter, setExpandedChapter] = useState(null);
+  const [expandedCategory, setExpandedCategory] = useState(null);
 
   useEffect(() => {
-    loadMateris();
+    loadChapters();
   }, []);
 
-  const loadMateris = async () => {
+  const loadChapters = async () => {
     try {
       setLoading(true);
       const data = await apiFetch("/api/materi");
       if (data) {
-        setMateris(data);
+        setChapters(data);
+        // Auto expand first chapter
+        if (data.length > 0) {
+          setExpandedChapter(data[0].id);
+          if (data[0].categories?.length > 0) {
+            setExpandedCategory(data[0].categories[0].id);
+          }
+        }
       }
     } finally {
       setLoading(false);
@@ -72,8 +82,6 @@ export default function Materi({ progress, onCompleteMateri }) {
     }
   };
 
-  const filtered = materis.filter((m) => selectedCategory === "Sadaya" || m.category === selectedCategory);
-
   if (loading) {
     return (
       <div style={{ textAlign: "center", padding: "2rem", color: "#6b7280" }}>
@@ -87,41 +95,63 @@ export default function Materi({ progress, onCompleteMateri }) {
       <div className="materi-container">
         {!selectedMateri ? (
           <>
-            {/* Category Filter */}
-            <div className="materi-filter">
-              <h2>📚 Pilih Kategori</h2>
-              <div className="category-chips">
-                {CATEGORIES.map((cat) => (
-                  <button key={cat} className={`chip ${selectedCategory === cat ? "active" : ""}`} onClick={() => setSelectedCategory(cat)}>
-                    {cat}
-                  </button>
+            {/* Chapters View */}
+            <div className="chapters-section">
+              <h2>📚 Bab-Bab Pembelajaran</h2>
+              <div className="chapters-list">
+                {chapters.map((chapter) => (
+                  <div key={chapter.id} className="chapter-card">
+                    <div className="chapter-header" onClick={() => setExpandedChapter(expandedChapter === chapter.id ? null : chapter.id)}>
+                      <span className="chapter-title">{chapter.title}</span>
+                      <span className="chapter-toggle">{expandedChapter === chapter.id ? "▼" : "▶"}</span>
+                    </div>
+                    {expandedChapter === chapter.id && chapter.desc && <p className="chapter-desc">{chapter.desc}</p>}
+
+                    {/* Categories */}
+                    {expandedChapter === chapter.id && (
+                      <div className="categories-list">
+                        {chapter.categories?.map((category) => (
+                          <div key={category.id} className="category-item">
+                            <div className="category-header" onClick={() => setExpandedCategory(expandedCategory === category.id ? null : category.id)}>
+                              <span className="category-name">
+                                {category.icon} {category.name}
+                              </span>
+                              <span className="category-toggle">{expandedCategory === category.id ? "▼" : "▶"}</span>
+                            </div>
+
+                            {/* Materials */}
+                            {expandedCategory === category.id && (
+                              <div className="materi-grid">
+                                {category.materials?.map((materi) => {
+                                  const isCompleted = progress.completedMateri.includes(materi.id);
+                                  return (
+                                    <div key={materi.id} className={`materi-card ${isCompleted ? "completed" : ""}`} onClick={() => handleSelectMateri(materi)}>
+                                      <div className="card-header">
+                                        <span className="card-icon">{materi.icon}</span>
+                                        <span className="card-level">{materi.level}</span>
+                                        {isCompleted && <span className="card-badge">✓</span>}
+                                      </div>
+                                      <h3 className="card-title">{materi.title}</h3>
+                                      <p className="card-desc">{materi.desc}</p>
+                                      <div className="card-footer">
+                                        <span className="card-cat">{category.name}</span>
+                                        <span className="card-duration">⏱️ {materi.duration} mnt</span>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 ))}
               </div>
             </div>
 
-            {/* Materi Grid */}
-            <div className="materi-grid">
-              {filtered.map((m) => {
-                const isCompleted = progress.completedMateri.includes(m.id);
-                return (
-                  <div key={m.id} className={`materi-card ${isCompleted ? "completed" : ""}`} onClick={() => handleSelectMateri(m)}>
-                    <div className="card-header">
-                      <span className="card-icon">{m.icon}</span>
-                      <span className="card-level">{m.level}</span>
-                      {isCompleted && <span className="card-badge">✓</span>}
-                    </div>
-                    <h3 className="card-title">{m.title}</h3>
-                    <p className="card-desc">{m.desc}</p>
-                    <div className="card-footer">
-                      <span className="card-cat">{m.category}</span>
-                      <span className="card-duration">⏱️ {m.duration} mnt</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {filtered.length === 0 && <div style={{ textAlign: "center", padding: "3rem", color: "#9ca3af" }}>Teu aya materi pikeun kategori ieu</div>}
+            {chapters.length === 0 && <div style={{ textAlign: "center", padding: "3rem", color: "#9ca3af" }}>Teu aya bab pembelajaran</div>}
           </>
         ) : (
           <>
@@ -142,8 +172,8 @@ export default function Materi({ progress, onCompleteMateri }) {
                 </div>
               </div>
 
-              {/* YouTube Video Player - only for Lagu */}
-              {selectedMateri.category === "Lagu" && selectedContent?.videoUrl && (
+              {/* YouTube Video Player */}
+              {selectedContent?.videoUrl && (
                 <div className="video-player-section">
                   {(() => {
                     const videoId = getYouTubeId(selectedContent.videoUrl);
